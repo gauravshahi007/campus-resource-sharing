@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Campus Resource-Sharing Network · CRS-01</title>
+<meta name="description" content="A student-focused platform for borrowing, lending and sharing campus resources. SDG 4 · SDG 12."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════════════════════════
+   DESIGN TOKENS  (Medusa JF-4 palette)
+═══════════════════════════════════════════════════════ */
+:root{
+  --bg:#f1fbfa;--bg2:#e3f4f3;
+  --ink:#0e3a3d;--mid:#5d8284;--faint:#9dbcbc;--line:#d3e8e7;
+  --coral:#ff5a3c;--teal:#0f9d8a;--aqua:#46c9bf;
+  --card:rgba(255,255,255,.72);
+  --white:#fff;
+}
+
+/* ═══════════════════════════════════════════════════════
+   RESET
+═══════════════════════════════════════════════════════ */
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:clamp(14px, 1.1vw, 18px)}
+html,body{height:100%;background:var(--bg)}
+body{
+  font-family:'JetBrains Mono',ui-monospace,monospace;
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+button{font-family:'JetBrains Mono',ui-monospace,monospace;cursor:pointer;border:none;outline:none}
+input,select,textarea{font-family:'JetBrains Mono',ui-monospace,monospace;outline:none}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--faint);border-radius:3px}
+
+/* ═══════════════════════════════════════════════════════
+   PAGE SHELL
+═══════════════════════════════════════════════════════ */
+.page-bg{
+  min-height:100vh;
+  background:radial-gradient(90% 80% at 50% 30%,#fafefd 0%,var(--bg) 55%,var(--bg2) 100%);
+}
+
+/* ═══════════════════════════════════════════════════════
+   TOP HEADER STRIP  (JF-4 style)
+═══════════════════════════════════════════════════════ */
+.hdr{
+  position:sticky;top:0;z-index:200;
+  display:grid;grid-template-columns:13rem 1fr auto auto;
+  align-items:stretch;height:auto;min-height:5rem;
+  background:rgba(241,251,250,.88);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line);
+}
+
+/* Logo block */
+.logo{
+  background:var(--coral);color:#fff;
+  display:flex;align-items:center;gap:.75rem;padding-left:1.4rem;
+  font-size:1.1rem;font-weight:600;letter-spacing:.14em;flex-shrink:0;
+}
+.logo svg{width:2.6rem;height:2.6rem;flex-shrink:0}
+
+/* Title block */
+.hdr-title{padding:.9rem 1.6rem}
+.hdr-title .k{font-size:.78rem;letter-spacing:.2em;color:var(--mid)}
+.hdr-title h1{
+  font:700 2rem/1 Inter,sans-serif;letter-spacing:-.01em;
+  margin:.3rem 0 .3rem;color:var(--ink);
+}
+.hdr-title h1 em{font-style:normal;color:var(--coral);font-weight:600;margin-left:.3rem}
+.hdr-title .s{font-size:.8rem;letter-spacing:.14em;color:var(--mid)}
+
+/* Load meter */
+.hdr-load{
+  padding:.9rem 1.4rem;border-left:1px solid var(--line);min-width:22rem;
+}
+.hdr-load .row{
+  display:flex;justify-content:space-between;
+  font-size:.78rem;letter-spacing:.14em;color:var(--mid);
+}
+.hdr-load .row b{color:var(--ink);font-weight:600}
+#loadbar{display:flex;gap:.14rem;height:1.1rem;margin:.35rem 0 .3rem}
+#loadbar i{flex:1;background:var(--line);transition:background .3s}
+.hdr-load .row.m{font-size:.62rem;color:var(--faint)}
+
+/* Meta block */
+.hdr-meta{
+  display:flex;padding:.9rem 1.6rem;gap:2rem;
+  border-left:1px solid var(--line);
+}
+.hdr-meta .m{
+  font-size:.76rem;letter-spacing:.14em;color:var(--mid);
+  border-left:1px solid var(--line);padding-left:.9rem;min-width:6rem;
+}
+.hdr-meta b{display:block;margin-top:.5rem;font-size:.92rem;font-weight:500;color:var(--ink);letter-spacing:.06em;white-space:nowrap}
+.dot{display:inline-block;width:.44rem;height:.44rem;border-radius:50%;background:var(--teal);margin-right:.45rem;vertical-align:.1rem;transition:background .4s}
+.dot.hot{background:var(--coral)}
+
+/* ═══════════════════════════════════════════════════════
+   MAIN LAYOUT  (left cards · centre · right cards)
+═══════════════════════════════════════════════════════ */
+.layout{
+  display:grid;
+  grid-template-columns:25rem 1fr 25rem;
+  gap:0;min-height:calc(100vh - 7rem);
+}
+
+/* ── Side columns ───────────────────────────────────── */
+.col-l,.col-r{
+  padding:1.6rem 1.4rem;
+  display:flex;flex-direction:column;gap:1.2rem;
+  border-right:1px solid var(--line);
+}
+.col-r{border-right:none;border-left:1px solid var(--line)}
+
+/* ── Centre ─────────────────────────────────────────── */
+.col-c{padding:1.6rem 2rem;overflow-y:auto}
+
+/* ═══════════════════════════════════════════════════════
+   CARD
+═══════════════════════════════════════════════════════ */
+.card{
+  background:var(--card);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.8);
+  box-shadow:0 .4rem 2rem rgba(40,110,110,.07);
+  padding:1rem 1.1rem;
+}
+.ct{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:.88rem;font-weight:600;letter-spacing:.14em;
+}
+.ct span{border-left:.26rem solid var(--coral);padding-left:.55rem}
+.ct small{font-size:.72rem;color:var(--faint);font-weight:400}
+
+/* ═══════════════════════════════════════════════════════
+   CENTRE NAV TABS
+═══════════════════════════════════════════════════════ */
+.tabs{
+  display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.6rem;
+  border-bottom:1px solid var(--line);padding-bottom:1rem;
+}
+.tab{
+  font-size:.8rem;letter-spacing:.1em;font-weight:600;
+  color:var(--mid);background:transparent;border:1px solid var(--line);
+  padding:.45rem 1rem;transition:all .15s;
+}
+.tab:hover{border-color:var(--coral);color:var(--ink)}
+.tab.on{background:var(--coral);border-color:var(--coral);color:#fff}
+
+/* ═══════════════════════════════════════════════════════
+   PAGES (centre panel)
+═══════════════════════════════════════════════════════ */
+.pane{display:none}
+.pane.on{display:block}
+
+/* ── Section header ─────────────────────────────────── */
+.sh{
+  display:flex;justify-content:space-between;align-items:flex-end;
+  margin-bottom:1.2rem;
+}
+.sh h2{font-size:.95rem;letter-spacing:.16em;font-weight:600;color:var(--ink)}
+.sh p{font-size:.74rem;letter-spacing:.1em;color:var(--mid);margin-top:.2rem}
+
+/* ── Filter bar ─────────────────────────────────────── */
+.fbar{
+  display:flex;gap:.8rem;flex-wrap:wrap;
+  background:var(--card);backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.8);
+  box-shadow:0 .4rem 2rem rgba(40,110,110,.07);
+  padding:.9rem 1.1rem;margin-bottom:1.2rem;
+}
+.fbar input,.fbar select{
+  flex:1;min-width:12rem;
+  padding:.6rem .9rem;font-size:.85rem;letter-spacing:.06em;
+  background:var(--bg);border:1px solid var(--line);color:var(--ink);
+  transition:border-color .15s;
+}
+.fbar input:focus,.fbar select:focus{border-color:var(--coral)}
+.fbar input::placeholder{color:var(--faint)}
+
+/* ── Resource grid ──────────────────────────────────── */
+.rgrid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(26rem,1fr));
+  gap:1rem;
+}
+
+/* ── Resource card ──────────────────────────────────── */
+.rcard{
+  background:var(--card);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.8);
+  box-shadow:0 .4rem 2rem rgba(40,110,110,.07);
+  display:flex;flex-direction:column;
+  transition:transform .15s,box-shadow .15s;
+}
+.rcard:hover{transform:translateY(-2px);box-shadow:0 .8rem 3rem rgba(40,110,110,.12)}
+.rcard-head{
+  padding:1rem 1.1rem .8rem;
+  border-bottom:1px solid var(--line);
+  display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem;
+}
+.rcard-name{font-size:.95rem;font-weight:600;letter-spacing:.04em;line-height:1.3;flex:1}
+.rcard-body{padding:.9rem 1.1rem;flex:1;display:flex;flex-direction:column;gap:.6rem}
+.rcard-foot{
+  padding:.7rem 1.1rem;border-top:1px solid var(--line);
+  background:rgba(255,255,255,.4);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.meta-line{font-size:.78rem;letter-spacing:.06em;color:var(--mid);display:flex;align-items:center;gap:.5rem}
+.meta-line strong{color:var(--ink);font-weight:600}
+
+/* ── Badges & tags ──────────────────────────────────── */
+.badge{
+  display:inline-flex;align-items:center;gap:.4rem;
+  font-size:.7rem;font-weight:600;letter-spacing:.1em;
+  padding:.3rem .7rem;white-space:nowrap;
+}
+.badge:before{content:'';width:.42rem;height:.42rem;border-radius:50%;background:currentColor;opacity:.7}
+.badge.avail{background:rgba(15,157,138,.12);color:var(--teal)}
+.badge.borr{background:rgba(255,90,60,.12);color:var(--coral)}
+.badge.ret{background:rgba(93,130,132,.1);color:var(--mid)}
+
+.id-tag{
+  font-size:.72rem;color:var(--mid);
+  background:var(--bg);border:1px solid var(--line);
+  padding:.22rem .6rem;letter-spacing:.08em;white-space:nowrap;
+}
+.cat-pill{
+  font-size:.72rem;font-weight:600;letter-spacing:.08em;
+  padding:.26rem .7rem;
+  background:rgba(70,201,191,.14);color:var(--teal);border:1px solid rgba(70,201,191,.3);
+  white-space:nowrap;
+}
+.val-pill{
+  font-size:.72rem;font-weight:600;letter-spacing:.08em;
+  padding:.26rem .7rem;
+  background:rgba(15,157,138,.12);color:var(--teal);
+}
+
+/* ── Buttons ────────────────────────────────────────── */
+.btn{
+  font-size:.8rem;letter-spacing:.1em;font-weight:600;
+  padding:.48rem 1rem;border:1px solid var(--line);
+  background:rgba(255,255,255,.75);color:var(--ink);
+  transition:all .15s;cursor:pointer;
+}
+.btn:hover{border-color:var(--coral);color:var(--coral)}
+.btn.primary{background:var(--coral);border-color:var(--coral);color:#fff}
+.btn.primary:hover{background:#e84b2e;transform:translateY(-1px)}
+.btn.teal{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.teal:hover{background:#0d8a79}
+.btn.sm{padding:.3rem .65rem;font-size:.64rem}
+
+/* ── Form ───────────────────────────────────────────── */
+.fg{margin-bottom:1rem}
+.fg label{display:block;font-size:.76rem;letter-spacing:.14em;color:var(--mid);margin-bottom:.35rem;font-weight:600}
+.fg label .req{color:var(--coral)}
+.fc{
+  width:100%;padding:.7rem .9rem;font-size:.88rem;
+  background:var(--bg);border:1.5px solid var(--line);color:var(--ink);
+  transition:border-color .15s;
+}
+.fc:focus{border-color:var(--coral);box-shadow:0 0 0 2px rgba(255,90,60,.1)}
+.fc::placeholder{color:var(--faint)}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.fsec{
+  font-size:.62rem;font-weight:600;letter-spacing:.18em;color:var(--mid);
+  margin:1.4rem 0 .8rem;padding-bottom:.5rem;
+  border-bottom:1px solid var(--line);
+}
+
+/* ── Empty state ────────────────────────────────────── */
+.empty{
+  text-align:center;padding:4rem 2rem;
+  border:1px dashed var(--line);
+  background:rgba(255,255,255,.4);
+}
+.empty .ico{font-size:3.2rem;margin-bottom:.8rem}
+.empty p{font-size:.76rem;letter-spacing:.08em;color:var(--mid);margin-top:.4rem}
+
+/* ── Table ──────────────────────────────────────────── */
+.twrap{
+  background:var(--card);backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.8);
+  box-shadow:0 .4rem 2rem rgba(40,110,110,.07);
+  overflow:auto;
+}
+table{width:100%;border-collapse:collapse}
+thead{background:rgba(14,58,61,.04)}
+th{
+  padding:.75rem 1rem;text-align:left;
+  font-size:.72rem;letter-spacing:.14em;font-weight:600;color:var(--mid);
+  border-bottom:1px solid var(--line);white-space:nowrap;
+}
+td{padding:.85rem 1rem;font-size:.84rem;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:rgba(14,58,61,.02)}
+.td-id{font-size:.72rem;color:var(--mid);letter-spacing:.08em}
+
+/* ═══════════════════════════════════════════════════════
+   LEFT COLUMN CARDS
+═══════════════════════════════════════════════════════ */
+
+/* JET card */
+.big{font:700 2.6rem/1 Inter,sans-serif}
+.big small{font:500 1rem/1 Inter,sans-serif;color:var(--mid);margin-left:.2rem}
+.jr{display:flex;justify-content:space-between;align-items:flex-end;margin-top:.5rem}
+.tiny{font-size:.72rem;letter-spacing:.14em;color:var(--mid)}
+#chart{display:block;width:100%;height:6.5rem;margin:.6rem 0 .4rem}
+.foot{display:flex;justify-content:space-between;font-size:.74rem;letter-spacing:.12em;color:var(--mid)}
+.foot b{color:var(--ink);font-weight:500}
+
+/* POWER card */
+#batt{display:flex;gap:.18rem;width:11rem;height:1.4rem}
+#batt i{flex:1;background:var(--line);transition:background .3s}
+.tri{display:flex;justify-content:space-between;margin-top:.8rem;border-top:1px solid var(--line);padding-top:.6rem}
+.tri b{display:block;font-size:.88rem;font-weight:500;margin-top:.3rem}
+
+/* ARM COIL card */
+.ctag{font-size:.68rem;letter-spacing:.12em;padding:.22rem .6rem;background:var(--teal);color:#fff;font-weight:600}
+.ctag.hot{background:var(--coral)}
+.ctag.idle{background:var(--line);color:var(--mid)}
+.armrow{display:grid;grid-template-columns:2.6rem 1fr 2.8rem;align-items:center;font-size:.8rem;margin-top:.5rem;height:1.3rem}
+.armrow u{display:block;height:.44rem;background:var(--line);position:relative;text-decoration:none}
+.armrow u i{position:absolute;left:0;top:0;bottom:0;background:var(--coral);transition:width .4s}
+.armrow s{text-decoration:none;text-align:right;font-size:.7rem;color:var(--mid)}
+
+/* ═══════════════════════════════════════════════════════
+   RIGHT COLUMN CARDS
+═══════════════════════════════════════════════════════ */
+
+/* DEPTH card */
+.dep{display:flex;gap:1.2rem;margin-top:.7rem;align-items:center}
+#hor{width:7rem;height:7rem;flex:none}
+.dep dl{flex:1;display:grid;grid-template-columns:1fr auto;row-gap:.6rem;font-size:.78rem}
+.dep dt{color:var(--mid);letter-spacing:.12em;font-size:.68rem}
+.dep dd{font-weight:500}
+
+/* SUBSYSTEMS */
+.sub{
+  display:grid;grid-template-columns:1.8rem 1fr auto;
+  align-items:center;margin-top:.32rem;
+  font-size:.8rem;font-weight:500;letter-spacing:.06em;
+  position:relative;padding:.12rem 0;
+}
+.sub .n{color:var(--faint);font-weight:400;font-size:.7rem}
+.sub .si{display:block;font-style:normal;font-weight:400;font-size:.62rem;color:var(--mid);letter-spacing:.04em;margin-top:.05rem}
+.sub.on{color:var(--coral)}
+.sub.on:before{content:'';position:absolute;left:-.5rem;top:0;bottom:0;width:.15rem;background:var(--coral)}
+
+/* ASSEMBLIES buttons */
+.btns{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+.btns button{
+  font:500 .78rem 'JetBrains Mono',monospace;letter-spacing:.1em;
+  color:var(--ink);background:rgba(255,255,255,.75);
+  border:1px solid var(--line);padding:.45rem .8rem;
+  cursor:pointer;transition:all .15s;
+}
+.btns button:hover{border-color:var(--coral)}
+.btns button.on{background:var(--coral);border-color:var(--coral);color:#fff}
+
+/* ═══════════════════════════════════════════════════════
+   OPERATING MODE + LOG BAR (bottom of centre)
+═══════════════════════════════════════════════════════ */
+.mode-bar{
+  display:flex;align-items:flex-end;gap:2rem;
+  margin-top:2rem;padding-top:1.4rem;
+  border-top:1px solid var(--line);
+}
+.mode-bar .t{font-size:.72rem;letter-spacing:.18em;color:var(--mid)}
+.mode-bar .m{font:700 2.2rem/1.1 Inter,sans-serif;color:var(--coral);letter-spacing:-.005em;margin:.12rem 0}
+
+.logbar{
+  background:var(--card);backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.85);
+  box-shadow:0 .4rem 2rem rgba(40,110,110,.07);
+  padding:.8rem 1.2rem;margin-top:1.2rem;
+}
+.lg{display:grid;grid-template-columns:3.2rem 1fr;gap:1rem;align-items:center;margin-top:.1rem}
+#play{
+  width:3.2rem;height:3.2rem;border-radius:50%;
+  background:var(--coral);border:0;
+  display:grid;place-items:center;cursor:pointer;transition:background .15s;
+}
+#play:hover{background:#e84b2e}
+#play svg{width:1.2rem;height:1.2rem;fill:#fff}
+.lgh{display:flex;justify-content:space-between;font-size:.72rem;letter-spacing:.14em;color:var(--mid)}
+#msg{color:var(--coral);font-weight:600}
+#rail{position:relative;height:1.5rem;cursor:pointer;margin-top:.18rem;touch-action:none}
+#rail .b{position:absolute;left:0;right:0;top:50%;height:2px;background:var(--line)}
+#fill{position:absolute;left:0;top:50%;height:2px;background:var(--coral)}
+#knob{
+  position:absolute;top:50%;width:1rem;height:1rem;
+  margin:-.5rem 0 0 -.5rem;border-radius:50%;
+  background:#fff;border:2px solid var(--coral);
+}
+#rail em{position:absolute;top:50%;width:1px;height:.9rem;margin-top:-.45rem;background:var(--faint)}
+.sm{display:flex;justify-content:space-between;font-size:.72rem;letter-spacing:.1em;color:var(--mid)}
+
+/* ═══════════════════════════════════════════════════════
+   FOOTER
+═══════════════════════════════════════════════════════ */
+.bot{
+  display:flex;justify-content:space-between;
+  font-size:.72rem;letter-spacing:.2em;color:var(--mid);
+  padding:.8rem 2rem;border-top:1px solid var(--line);
+  background:rgba(241,251,250,.7);
+}
+.bot b{color:var(--coral);font-weight:500}
+
+/* ═══════════════════════════════════════════════════════
+   MODAL
+═══════════════════════════════════════════════════════ */
+.mback{
+  position:fixed;inset:0;
+  background:rgba(14,58,61,.45);backdrop-filter:blur(6px);
+  z-index:500;display:flex;align-items:center;justify-content:center;padding:1.5rem;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.mback.open{opacity:1;pointer-events:all}
+.modal{
+  background:var(--bg);
+  border:1px solid var(--line);
+  box-shadow:0 2rem 6rem rgba(14,58,61,.22);
+  width:100%;max-width:52rem;max-height:90vh;overflow-y:auto;
+  transform:translateY(1.5rem) scale(.97);transition:transform .2s;
+}
+.mback.open .modal{transform:translateY(0) scale(1)}
+.mhd{
+  padding:1.2rem 1.6rem 1rem;
+  border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;background:var(--bg);z-index:1;
+}
+.mhd h3{font-size:.92rem;letter-spacing:.16em;font-weight:600}
+.mcl{
+  width:2.8rem;height:2.8rem;background:var(--bg2);
+  border:1px solid var(--line);font-size:1.1rem;cursor:pointer;
+  display:grid;place-items:center;transition:background .15s;
+}
+.mcl:hover{background:var(--line)}
+.mbody{padding:1.4rem 1.6rem}
+.mft{
+  padding:.9rem 1.6rem;border-top:1px solid var(--line);
+  display:flex;gap:.6rem;justify-content:flex-end;
+  position:sticky;bottom:0;background:var(--bg);
+}
+
+/* ═══════════════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════════════ */
+#toasts{position:fixed;top:1.5rem;right:1.5rem;z-index:999;display:flex;flex-direction:column;gap:.6rem;pointer-events:none}
+.toast{
+  background:var(--ink);color:#fff;padding:.85rem 1.3rem;
+  font-size:.82rem;letter-spacing:.08em;font-weight:500;
+  box-shadow:0 .6rem 2rem rgba(14,58,61,.25);
+  display:flex;align-items:center;gap:.7rem;
+  animation:tin .25s ease;pointer-events:all;max-width:30rem;
+}
+.toast.ok{background:var(--teal)}
+.toast.err{background:#c0392b}
+.toast.warn{background:#d4760a}
+@keyframes tin{from{transform:translateX(5rem);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes tout{from{opacity:1}to{opacity:0;transform:translateX(5rem)}}
+
+/* ═══════════════════════════════════════════════════════
+   STATS PAGE
+═══════════════════════════════════════════════════════ */
+.sblock{
+  background:var(--card);backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.8);
+  box-shadow:0 .4rem 2rem rgba(40,110,110,.07);
+  padding:1.4rem 1.6rem;margin-bottom:1.2rem;
+}
+.sblock h4{font-size:.82rem;letter-spacing:.16em;font-weight:600;margin-bottom:1rem}
+.snums{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.2rem}
+.snum{background:var(--card);border:1px solid var(--line);padding:1.2rem 1.4rem;text-align:center}
+.snum .n{font:700 3.2rem/1 Inter,sans-serif;margin-bottom:.3rem}
+.snum .l{font-size:.7rem;letter-spacing:.14em;color:var(--mid);font-weight:600}
+.snum.coral .n{color:var(--coral)}
+.snum.teal .n{color:var(--teal)}
+.snum.aqua .n{color:var(--aqua)}
+.snum.ink .n{color:var(--ink)}
+.catrow{display:flex;align-items:center;gap:.8rem;margin-bottom:.7rem}
+.catrow .cn{font-size:.76rem;letter-spacing:.06em;width:18rem;flex-shrink:0}
+.cbar-w{flex:1;height:.7rem;background:var(--line)}
+.cbar{height:100%;background:var(--teal);transition:width .5s}
+.catrow .cc{font-size:.64rem;color:var(--mid);letter-spacing:.08em;min-width:2rem;text-align:right;font-family:'JetBrains Mono',monospace}
+.sdg-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.2rem}
+.sdgcard{background:var(--card);border:1px solid var(--line);padding:1.4rem 1.6rem;box-shadow:0 .4rem 2rem rgba(40,110,110,.07)}
+.sdgcard .num{font:700 3rem/1 Inter,sans-serif;margin:1rem 0 .3rem}
+.sdgcard.c4 .label{color:var(--coral);font-size:.62rem;letter-spacing:.14em;font-weight:600}
+.sdgcard.c4 .num{color:var(--coral)}
+.sdgcard.c12 .label{color:var(--teal);font-size:.62rem;letter-spacing:.14em;font-weight:600}
+.sdgcard.c12 .num{color:var(--teal)}
+.sdgcard p{font-size:.8rem;letter-spacing:.06em;color:var(--mid);line-height:1.7}
+
+/* ═══════════════════════════════════════════════════════
+   ABOUT PAGE
+═══════════════════════════════════════════════════════ */
+.about-hero{
+  background:linear-gradient(135deg,var(--ink) 0%,#0a4f54 100%);
+  padding:2.4rem 2.6rem;margin-bottom:1.4rem;
+}
+.about-hero h2{font:700 2rem/1 Inter,sans-serif;color:#fff;margin-bottom:.7rem}
+.about-hero p{font-size:.86rem;color:rgba(255,255,255,.65);line-height:1.75;max-width:52rem;letter-spacing:.04em}
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.4rem}
+.feat{background:var(--card);border:1px solid var(--line);padding:1.2rem 1.4rem;box-shadow:0 .4rem 2rem rgba(40,110,110,.07)}
+.feat .ico{font-size:2rem;margin-bottom:.6rem}
+.feat h4{font-size:.84rem;letter-spacing:.08em;font-weight:600;margin-bottom:.4rem}
+.feat p{font-size:.76rem;letter-spacing:.06em;color:var(--mid);line-height:1.65}
+
+/* ═══════════════════════════════════════════════════════
+   RULE LABELS
+═══════════════════════════════════════════════════════ */
+.rulelab{font-size:.62rem;letter-spacing:.18em;color:var(--faint)}
+
+/* ═══════════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════════ */
+@media(max-width:1100px){
+  html{font-size:9px}
+  .layout{grid-template-columns:22rem 1fr 22rem}
+}
+@media(max-width:820px){
+  html{font-size:10px}
+  .hdr{grid-template-columns:9rem 1fr;height:6rem}
+  .hdr-load,.hdr-meta{display:none}
+  .logo{padding-left:1.2rem;gap:.6rem;font-size:1rem}
+  .logo svg{width:2.4rem;height:2.4rem}
+  .hdr-title{padding:.8rem 1.2rem}
+  .hdr-title h1{font-size:1.8rem}
+  .hdr-title .k{display:none}
+  .layout{grid-template-columns:1fr}
+  .col-l,.col-r{display:none}
+  .col-c{padding:1rem 1rem}
+  .frow{grid-template-columns:1fr}
+  .snums{grid-template-columns:1fr 1fr}
+  .feat-grid{grid-template-columns:1fr 1fr}
+  .sdg-row{grid-template-columns:1fr}
+}
+@media(max-width:480px){
+  .feat-grid{grid-template-columns:1fr}
+  .snums{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="page-bg">
+
+<!-- ══════════════════════════════════════════════════════
+     HEADER
+══════════════════════════════════════════════════════ -->
+<header class="hdr">
+  <div class="logo">
+    <svg viewBox="0 0 40 40" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+      <path d="M7 20C7 11 13 6 20 6s13 5 13 14c-3 2-6 1-8 0-3 1.5-7 1.5-10 0-2 1-5 2-8 0Z"/>
+      <path d="M12 23c0 4-3 5-2 9M17 24c0 4-2 7 0 11M23 24c0 4 2 7 0 11M28 23c0 4 3 5 2 9"/>
+    </svg>
+    CRS-01
+  </div>
+
+  <div class="hdr-title">
+    <div class="k">CAMPUS RESOURCE-SHARING NETWORK / SDG PLATFORM</div>
+    <h1>Campus Share<em>/</em></h1>
+    <div class="s">STUDENT LENDING SYSTEM · BORROW · SHARE · RETURN</div>
+  </div>
+
+  <div class="hdr-load">
+    <div class="row"><span>SHARE LOAD</span><b id="loadv">0%</b></div>
+    <div id="loadbar"></div>
+    <div class="row m"><span>IDLE</span><span>ACTIVE</span><span>PEAK</span></div>
+  </div>
+
+  <div class="hdr-meta">
+    <div class="m">UNIT ID<b>CRS-0731</b></div>
+    <div class="m">RESOURCES<b id="hdr-res">0</b></div>
+    <div class="m">STATUS<b id="hdr-st"><span class="dot"></span>ONLINE</b></div>
+    <div class="m">PLATFORM<b>CAMPUS · v1.0</b></div>
+  </div>
+</header>
+
+<!-- ══════════════════════════════════════════════════════
+     MAIN LAYOUT
+══════════════════════════════════════════════════════ -->
+<div class="layout">
+
+  <!-- ── LEFT COLUMN ──────────────────────────────────── -->
+  <aside class="col-l">
+
+    <!-- JET card → SHARE PRESSURE -->
+    <section class="card">
+      <div class="ct"><span>SHARE LOAD</span><small>01</small></div>
+      <div class="jr">
+        <div class="big"><span id="kpa">00</span><small>ITEMS</small></div>
+        <div class="big" style="font-size:1.8rem"><span id="thr">0</span> REQ</div>
+      </div>
+      <div class="foot" style="margin-top:.2rem"><span>TOTAL RESOURCES</span><span>REQUESTS</span></div>
+      <canvas id="chart"></canvas>
+      <div class="foot"><span>ACTIVE <b id="pul">0</b></span><span id="sipst">SYSTEM IDLE</span></div>
+    </section>
+
+    <!-- POWER card → PLATFORM HEALTH -->
+    <section class="card">
+      <div class="ct"><span>PLATFORM</span><small>02</small></div>
+      <div class="jr" style="align-items:center">
+        <div class="big"><span id="bat">100</span><small>%</small></div>
+        <div id="batt"></div>
+      </div>
+      <div class="tiny">SHARE EFFICIENCY</div>
+      <div class="tri tiny">
+        <div>BORROWS<b id="draw">0</b></div>
+        <div>RETURNS<b id="retc">0</b></div>
+        <div>LENDERS<b id="mot">0</b></div>
+      </div>
+    </section>
+
+    <!-- ARM COIL card → CATEGORY LOAD -->
+    <section class="card">
+      <div class="ct"><span>CATEGORIES</span><small>03</small></div>
+      <div class="foot" style="margin-top:.4rem;align-items:center">
+        <span>ITEMS PER CATEGORY</span>
+        <span class="ctag" id="armtag">LIVE</span>
+      </div>
+      <div id="armrows"></div>
+    </section>
+
+  </aside>
+
+  <!-- ── CENTRE PANEL ─────────────────────────────────── -->
+  <main class="col-c">
+
+    <!-- NAV TABS -->
+    <nav class="tabs">
+      <button class="tab on" data-pane="dashboard">DASHBOARD</button>
+      <button class="tab" data-pane="browse">BROWSE</button>
+      <button class="tab" data-pane="match">AUTO-MATCH</button>
+      <button class="tab" data-pane="add">SHARE ITEM</button>
+      <button class="tab" data-pane="requests">REQUESTS</button>
+      <button class="tab" data-pane="mine">MY ACCOUNT</button>
+      <button class="tab" data-pane="stats">STATISTICS</button>
+      <button class="tab" data-pane="about">ABOUT</button>
+    </nav>
+
+    <!-- ── DASHBOARD ──────────────────────────────────── -->
+    <div class="pane on" id="pane-dashboard">
+      <div class="sh"><div><h2>SYSTEM OVERVIEW</h2><p>LIVE PLATFORM STATUS · CAMPUS RESOURCE NETWORK</p></div>
+        <button class="btn primary" onclick="openTab('add')">+ SHARE RESOURCE</button>
+      </div>
+      <div id="dash-recent" class="rgrid"></div>
+    </div>
+
+    <!-- ── BROWSE ─────────────────────────────────────── -->
+    <div class="pane" id="pane-browse">
+      <div class="fbar">
+        <input id="s-q" placeholder="SEARCH NAME · DESCRIPTION · CATEGORY…" oninput="renderBrowse()"/>
+        <select id="s-cat" onchange="renderBrowse()"></select>
+        <select id="s-st" onchange="renderBrowse()">
+          <option value="">ALL STATUS</option>
+          <option value="available">AVAILABLE</option>
+          <option value="borrowed">BORROWED</option>
+        </select>
+      </div>
+      <div id="browse-count" style="font-size:.64rem;letter-spacing:.12em;color:var(--mid);margin-bottom:.8rem"></div>
+      <div id="browse-grid" class="rgrid"></div>
+    </div>
+
+    <!-- ── AUTO-MATCH ─────────────────────────────────── -->
+    <div class="pane" id="pane-match">
+      <div class="about-hero" style="margin-bottom:1.6rem">
+        <h2>⚡ AUTO-MATCH</h2>
+        <p>DESCRIBE WHAT YOU NEED AND THE SYSTEM WILL INSTANTLY FIND AVAILABLE RESOURCES</p>
+        <div style="display:flex;gap:.8rem;margin-top:1.4rem">
+          <input id="match-q" class="fc" style="flex:1;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);color:#fff;" placeholder="E.G. PHYSICS BOOK · CALCULATOR · LAB COAT…"/>
+          <button class="btn primary" onclick="runMatch()">FIND IT →</button>
+        </div>
+      </div>
+      <div id="match-out"></div>
+    </div>
+
+    <!-- ── ADD RESOURCE ───────────────────────────────── -->
+    <div class="pane" id="pane-add">
+      <div class="sh"><div><h2>SHARE A RESOURCE</h2><p>LIST AN ITEM YOU ARE WILLING TO LEND</p></div></div>
+      <div style="max-width:56rem">
+        <div class="fsec">YOUR DETAILS</div>
+        <div class="frow">
+          <div class="fg"><label>YOUR NAME <span class="req">*</span></label><input class="fc" id="f-ln" placeholder="E.G. RIYA SHARMA"/></div>
+          <div class="fg"><label>ROLL NUMBER <span class="req">*</span></label><input class="fc" id="f-lr" placeholder="E.G. 22CS101"/></div>
+        </div>
+        <div class="fg"><label>CONTACT — PHONE / EMAIL <span class="req">*</span></label><input class="fc" id="f-lc" placeholder="E.G. 9876543210"/></div>
+        <div class="fsec">ITEM DETAILS</div>
+        <div class="fg"><label>ITEM NAME <span class="req">*</span></label><input class="fc" id="f-name" placeholder="E.G. ENGINEERING MATHEMATICS VOL. 2"/></div>
+        <div class="frow">
+          <div class="fg"><label>CATEGORY <span class="req">*</span></label><select class="fc" id="f-cat"></select></div>
+          <div class="fg"><label>AVAILABILITY (DAYS) <span class="req">*</span></label><input class="fc" type="number" id="f-days" min="1" max="365" placeholder="E.G. 7"/></div>
+        </div>
+        <div class="fg"><label>DESCRIPTION</label><textarea class="fc" id="f-desc" rows="2" placeholder="CONDITION · EDITION · ANY NOTES…"></textarea></div>
+        <div class="fg"><label>ESTIMATED VALUE (₹)</label><input class="fc" type="number" id="f-val" min="0" placeholder="E.G. 450"/></div>
+        <div style="display:flex;gap:.8rem;margin-top:.5rem">
+          <button class="btn primary" onclick="submitAdd()">SUBMIT RESOURCE</button>
+          <button class="btn" onclick="clearAdd()">CLEAR</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── REQUESTS ───────────────────────────────────── -->
+    <div class="pane" id="pane-requests">
+      <div class="fbar">
+        <select id="rq-st" onchange="renderReqs()">
+          <option value="">ALL REQUESTS</option>
+          <option value="active">ACTIVE</option>
+          <option value="returned">RETURNED</option>
+        </select>
+        <input id="rq-q" placeholder="SEARCH…" oninput="renderReqs()" style="flex:1"/>
+      </div>
+      <div class="twrap">
+        <table>
+          <thead><tr>
+            <th>REQ ID</th><th>ITEM</th><th>BORROWER</th><th>ROLL</th>
+            <th>BORROWED</th><th>RETURN BY</th><th>STATUS</th><th></th>
+          </tr></thead>
+          <tbody id="req-tb"></tbody>
+        </table>
+        <div id="req-empty" style="display:none" class="empty"><div class="ico">📋</div><p>NO REQUESTS YET</p></div>
+      </div>
+    </div>
+
+    <!-- ── MY ACCOUNT ─────────────────────────────────── -->
+    <div class="pane" id="pane-mine">
+      <div class="fbar">
+        <input id="mine-roll" placeholder="ENTER YOUR ROLL NUMBER…" style="flex:1"/>
+        <select id="mine-mode">
+          <option value="lent">MY LENT ITEMS</option>
+          <option value="borrowed">MY BORROWED ITEMS</option>
+        </select>
+        <button class="btn primary" onclick="renderMine()">SEARCH</button>
+      </div>
+      <div id="mine-out"></div>
+    </div>
+
+    <!-- ── STATISTICS ─────────────────────────────────── -->
+    <div class="pane" id="pane-stats">
+      <div class="snums" id="stat-nums"></div>
+      <div class="sdg-row" id="sdg-row"></div>
+      <div class="sblock" id="cat-block"></div>
+    </div>
+
+    <!-- ── ABOUT ──────────────────────────────────────── -->
+    <div class="pane" id="pane-about">
+      <div class="about-hero">
+        <h2>CAMPUS RESOURCE-SHARING NETWORK</h2>
+        <p>A student-focused platform enabling college students to lend, borrow and share resources within their campus community. From textbooks to lab equipment, sports gear to electronics — building a sharing economy that serves SDG 4 (Quality Education) and SDG 12 (Responsible Consumption & Production).</p>
+      </div>
+      <div class="feat-grid">
+        <div class="feat"><div class="ico">📤</div><h4>SHARE RESOURCES</h4><p>List any item you own. Set availability duration and estimated value.</p></div>
+        <div class="feat"><div class="ico">🔍</div><h4>BROWSE & SEARCH</h4><p>Search by keyword, category, roll number or status with live filtering.</p></div>
+        <div class="feat"><div class="ico">⚡</div><h4>AUTO-MATCH</h4><p>Describe what you need. Instantly matched to available campus items.</p></div>
+        <div class="feat"><div class="ico">🤝</div><h4>BORROW & RETURN</h4><p>Tracked borrow requests with return deadlines and lender contact.</p></div>
+        <div class="feat"><div class="ico">📊</div><h4>LIVE STATISTICS</h4><p>Real-time SDG impact metrics, purchases avoided, students helped.</p></div>
+        <div class="feat"><div class="ico">💾</div><h4>PERSISTENT DATA</h4><p>All data saved in browser localStorage. No server or login required.</p></div>
+      </div>
+      <div class="sdg-row">
+        <div class="sdgcard c4">
+          <div class="label">SDG 4 · QUALITY EDUCATION</div>
+          <p>Every student — regardless of financial background — gains access to learning materials through peer sharing. No student should miss out because they cannot afford to buy.</p>
+          <div class="num" id="ab-s4">0</div>
+          <div style="font-size:.62rem;letter-spacing:.1em;color:var(--mid)">STUDENTS HELPED</div>
+        </div>
+        <div class="sdgcard c12">
+          <div class="label">SDG 12 · RESPONSIBLE CONSUMPTION</div>
+          <p>Resources circulate instead of being bought once and discarded. Each borrow prevents one purchase and reduces waste and carbon footprint on campus.</p>
+          <div class="num" id="ab-s12">0</div>
+          <div style="font-size:.62rem;letter-spacing:.1em;color:var(--mid)">PURCHASES AVOIDED</div>
+        </div>
+      </div>
+      <div class="sblock">
+        <h4>SUPPORTED CATEGORIES</h4>
+        <div style="display:flex;flex-wrap:wrap;gap:.5rem" id="ab-cats"></div>
+      </div>
+    </div>
+
+    <!-- ── MODE + LOG ──────────────────────────────────── -->
+    <div class="mode-bar">
+      <div>
+        <div class="t">OPERATING MODE</div>
+        <div class="m" id="mm">ONLINE</div>
+        <div class="t" id="ms">CAMPUS RESOURCE NETWORK ACTIVE</div>
+      </div>
+      <div class="rulelab">MODEL CRS-01 · REV A</div>
+      <div class="rulelab" id="iso" style="margin-left:auto">ISOLATE · ALL</div>
+    </div>
+
+    <div class="logbar">
+      <div class="ct"><span>OPERATION LOG</span><small>08</small></div>
+      <div class="lg">
+        <button id="play" aria-label="Pause/Play" onclick="togglePlay()">
+          <svg viewBox="0 0 12 12"><path id="pi" d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>
+        </button>
+        <div>
+          <div class="lgh"><span>IDLE</span><span id="msg">SYSTEM · ONLINE</span><span>ACTIVE</span></div>
+          <div id="rail">
+            <div class="b"></div><div id="fill"></div><div id="knob"></div>
+          </div>
+          <div class="sm"><span id="tc">00:00 / 00:00</span><span id="log-count">0 RESOURCES</span></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ── RIGHT COLUMN ─────────────────────────────────── -->
+  <aside class="col-r">
+
+    <!-- DEPTH card → SYSTEM DEPTH -->
+    <section class="card">
+      <div class="ct"><span>SYSTEM HEALTH</span><small>04</small></div>
+      <div class="dep">
+        <svg id="hor" viewBox="-50 -50 100 100">
+          <defs><clipPath id="hc"><circle r="47"/></clipPath></defs>
+          <circle r="47" fill="#f7fdfc" stroke="#cfe5e4"/>
+          <g clip-path="url(#hc)">
+            <g id="hg">
+              <rect x="-80" y="0" width="160" height="90" fill="#dcf0ee"/>
+              <line x1="-80" x2="80" stroke="#0e3a3d" stroke-width="1"/>
+            </g>
+          </g>
+          <path d="M-16 0h10l4 5 4-5h12" fill="none" stroke="#ff5a3c" stroke-width="1.8"/>
+        </svg>
+        <dl>
+          <dt>RESOURCES</dt><dd id="dd">0</dd>
+          <dt>AVAILABLE</dt><dd id="dv">0</dd>
+          <dt>BORROWED</dt><dd id="dp">0</dd>
+          <dt>RETURNED</dt><dd id="dr">0</dd>
+        </dl>
+      </div>
+      <div class="foot" style="border-top:1px solid var(--line);padding-top:.5rem;margin-top:.6rem">
+        <span>LENDERS <b id="hold">0</b></span>
+        <span>BORROWERS <b id="spd">0</b></span>
+      </div>
+    </section>
+
+    <!-- ASSEMBLIES card → NAVIGATE -->
+    <section class="card">
+      <div class="ct"><span>NAVIGATE</span><small>05</small></div>
+      <div class="btns" id="nav-btns"></div>
+    </section>
+
+    <!-- DISPLAY card → QUICK ACTIONS -->
+    <section class="card">
+      <div class="ct"><span>QUICK ACTIONS</span><small>06</small></div>
+      <div class="btns">
+        <button class="btns-b" onclick="openTab('add')">+ SHARE</button>
+        <button class="btns-b" onclick="openTab('match')">⚡ MATCH</button>
+        <button class="btns-b" onclick="openTab('stats')">📊 STATS</button>
+        <button class="btns-b" onclick="clearAllData()">⚠ RESET</button>
+      </div>
+    </section>
+
+    <!-- SUBSYSTEMS card → STATUS -->
+    <section class="card">
+      <div class="ct"><span>SUBSYSTEMS</span><small>07</small></div>
+      <div id="subs"></div>
+    </section>
+
+  </aside>
+
+</div><!-- /layout -->
+
+<!-- FOOTER -->
+<footer class="bot">
+  <span>FIELD PLATFORM · PROCEDURAL DATA · SDG 4 · SDG 12 · CRS-01</span>
+  <span>CAMPUS RESOURCE NETWORK · <b>DEEP LAB //////</b></span>
+</footer>
+
+</div><!-- /page-bg -->
+
+<!-- ══════════════════════════════════════════════════════
+     MODALS
+══════════════════════════════════════════════════════ -->
+
+<!-- Borrow modal -->
+<div class="mback" id="m-borrow">
+  <div class="modal">
+    <div class="mhd"><h3>BORROW RESOURCE</h3><button class="mcl" onclick="closeModal('m-borrow')">✕</button></div>
+    <div class="mbody">
+      <div id="b-info"></div>
+      <div class="fsec" style="margin-top:1.2rem">YOUR DETAILS</div>
+      <div class="frow">
+        <div class="fg"><label>NAME <span class="req">*</span></label><input class="fc" id="b-name" placeholder="FULL NAME"/></div>
+        <div class="fg"><label>ROLL NO. <span class="req">*</span></label><input class="fc" id="b-roll" placeholder="E.G. 22EC205"/></div>
+      </div>
+      <div class="fg"><label>CONTACT <span class="req">*</span></label><input class="fc" id="b-contact" placeholder="PHONE OR EMAIL"/></div>
+      <div class="fg"><label>PURPOSE <span class="req">*</span></label><input class="fc" id="b-purpose" placeholder="WHY DO YOU NEED THIS?"/></div>
+      <div class="fg"><label>DURATION (DAYS) <span class="req">*</span></label><input class="fc" type="number" id="b-days" min="1" placeholder="NUMBER OF DAYS"/><div id="b-hint" style="font-size:.62rem;color:var(--faint);margin-top:.3rem"></div></div>
+    </div>
+    <div class="mft">
+      <button class="btn" onclick="closeModal('m-borrow')">CANCEL</button>
+      <button class="btn primary" onclick="submitBorrow()">CONFIRM BORROW</button>
+    </div>
+  </div>
+</div>
+
+<!-- Return modal -->
+<div class="mback" id="m-return">
+  <div class="modal">
+    <div class="mhd"><h3>RETURN RESOURCE</h3><button class="mcl" onclick="closeModal('m-return')">✕</button></div>
+    <div class="mbody">
+      <div id="ret-info"></div>
+      <p style="font-size:.72rem;letter-spacing:.06em;color:var(--mid);margin-top:1.2rem;line-height:1.7">Please confirm you have physically handed the item back to the lender before clicking RETURN.</p>
+    </div>
+    <div class="mft">
+      <button class="btn" onclick="closeModal('m-return')">CANCEL</button>
+      <button class="btn teal" onclick="submitReturn()">CONFIRM RETURN</button>
+    </div>
+  </div>
+</div>
+
+<!-- Detail modal -->
+<div class="mback" id="m-detail">
+  <div class="modal">
+    <div class="mhd"><h3 id="detail-title">RESOURCE DETAIL</h3><button class="mcl" onclick="closeModal('m-detail')">✕</button></div>
+    <div class="mbody" id="detail-body"></div>
+    <div class="mft" id="detail-foot"></div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toasts"></div>
+
+<script>
+/* ══════════════════════════════════════════════════════
+   CATEGORIES
+══════════════════════════════════════════════════════ */
+const CATS = [
+  'BOOKS & NOTES','CALCULATORS & INSTRUMENTS','LAB EQUIPMENT',
+  'SPORTS EQUIPMENT','STATIONERY','ELECTRONICS',
+  'CLOTHING & ACCESSORIES','MISCELLANEOUS'
+];
+const SHORT = ['BKS','CALC','LAB','SPRT','STAT','ELEC','CLTH','MISC'];
+
+/* ══════════════════════════════════════════════════════
+   DATA LAYER
+══════════════════════════════════════════════════════ */
+const ld  = () => ({
+  resources: JSON.parse(localStorage.getItem('crs_r') || '[]'),
+  requests:  JSON.parse(localStorage.getItem('crs_q') || '[]'),
+});
+const sv  = d => { localStorage.setItem('crs_r', JSON.stringify(d.resources)); localStorage.setItem('crs_q', JSON.stringify(d.requests)); };
+const rid = d => 'R'  + String(d.resources.length + 1).padStart(4,'0');
+const qid = d => 'RQ' + String(d.requests.length  + 1).padStart(4,'0');
+const tod = () => { const d = new Date(); return `${p2(d.getDate())}-${p2(d.getMonth()+1)}-${d.getFullYear()}`; };
+const addD= n  => { const d = new Date(); d.setDate(d.getDate()+n); return `${p2(d.getDate())}-${p2(d.getMonth()+1)}-${d.getFullYear()}`; };
+const p2  = n  => String(n).padStart(2,'0');
+const esc = s  => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+/* ══════════════════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════════════════ */
+function toast(msg, type='ok') {
+  const w = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${type==='ok'?'▶':type==='err'?'✕':'!'}</span> ${msg}`;
+  w.appendChild(el);
+  setTimeout(() => { el.style.animation='tout .3s forwards'; setTimeout(()=>el.remove(),300); }, 3000);
+}
+
+/* ══════════════════════════════════════════════════════
+   MODALS
+══════════════════════════════════════════════════════ */
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.mback').forEach(m => m.addEventListener('click', e => { if(e.target===m) m.classList.remove('open'); }));
+
+/* ══════════════════════════════════════════════════════
+   TABS
+══════════════════════════════════════════════════════ */
+function openTab(id) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+  document.querySelectorAll('.pane').forEach(p => p.classList.remove('on'));
+  document.querySelector(`[data-pane="${id}"]`)?.classList.add('on');
+  document.getElementById(`pane-${id}`)?.classList.add('on');
+  const r = { browse:renderBrowse, requests:renderReqs, stats:renderStats, about:renderAbout, dashboard:renderDashboard };
+  if (r[id]) r[id]();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => openTab(t.dataset.pane)));
+
+/* ══════════════════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════════════════ */
+const statusBadge = s =>
+  s==='available'?`<span class="badge avail">AVAILABLE</span>`:
+  s==='borrowed' ?`<span class="badge borr">BORROWED</span>`:
+                  `<span class="badge ret">RETURNED</span>`;
+
+const reqBadge = s =>
+  s==='active'  ?`<span class="badge borr">ACTIVE</span>`:
+  s==='returned'?`<span class="badge avail">RETURNED</span>`:
+                 `<span class="badge ret">PENDING</span>`;
+
+function resCard(r, showBorrow=true) {
+  return `<div class="rcard">
+    <div class="rcard-head">
+      <div>
+        <div class="rcard-name">${esc(r.name)}</div>
+        <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.45rem;align-items:center">
+          <span class="cat-pill">${esc(r.category)}</span>
+          ${statusBadge(r.status)}
+        </div>
+      </div>
+      <span class="id-tag">${r.id}</span>
+    </div>
+    <div class="rcard-body">
+      ${r.description?`<div class="meta-line">${esc(r.description)}</div>`:''}
+      <div class="meta-line">👤 <strong>${esc(r.lender_name)}</strong> · <span style="font-size:.62rem;color:var(--faint)">${esc(r.lender_id)}</span></div>
+      <div class="meta-line">📞 ${esc(r.lender_contact)}</div>
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.3rem">
+        <span class="id-tag">⏱ ${r.avail_days} DAY${r.avail_days!==1?'S':''}</span>
+        ${r.est_value>0?`<span class="val-pill">₹${Number(r.est_value).toFixed(0)}</span>`:''}
+        ${r.borrow_count>0?`<span class="id-tag">↺ ${r.borrow_count}×</span>`:''}
+      </div>
+    </div>
+    <div class="rcard-foot">
+      <span class="meta-line" style="font-size:.6rem">${r.added_date}</span>
+      <div style="display:flex;gap:.5rem">
+        <button class="btn sm" onclick="showDetail('${r.id}')">DETAILS</button>
+        ${r.status==='available'&&showBorrow?`<button class="btn primary sm" onclick="openBorrow('${r.id}')">BORROW</button>`:''}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ══════════════════════════════════════════════════════
+   POPULATE SELECTS
+══════════════════════════════════════════════════════ */
+function populateSelects() {
+  ['s-cat','f-cat'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el || el.children.length > (id==='s-cat'?1:0)) return;
+    if (id==='s-cat') { const o=document.createElement('option'); o.value=''; o.textContent='ALL CATEGORIES'; el.appendChild(o); }
+    CATS.forEach(c => { const o=document.createElement('option'); o.value=c; o.textContent=c; el.appendChild(o); });
+  });
+}
+
+/* ══════════════════════════════════════════════════════
+   SEED DATA
+══════════════════════════════════════════════════════ */
+function seed() {
+  const d = ld(); if (d.resources.length) return;
+  const items = [
+    {name:'Engineering Mathematics Vol.2',category:'BOOKS & NOTES',description:'B.S. Grewal 44th Ed. Good condition.',lender_name:'Arjun Mehta',lender_id:'22CS101',lender_contact:'9876543210',avail_days:14,est_value:480},
+    {name:'Casio FX-991EX Calculator',category:'CALCULATORS & INSTRUMENTS',description:'Works perfectly, batteries included.',lender_name:'Priya Nair',lender_id:'22EC205',lender_contact:'9988776655',avail_days:7,est_value:1200},
+    {name:'Lab Coat (Size M)',category:'LAB EQUIPMENT',description:'White, clean, hardly used.',lender_name:'Rahul Singh',lender_id:'21CH302',lender_contact:'rahul@college.edu',avail_days:5,est_value:350},
+    {name:'Badminton Racket Set',category:'SPORTS EQUIPMENT',description:'2 rackets + shuttlecocks, Yonex brand.',lender_name:'Sneha Patel',lender_id:'22ME410',lender_contact:'sneha@college.edu',avail_days:3,est_value:900},
+    {name:'Geometry Box & Compass',category:'STATIONERY',description:'Staedtler, full set, all pieces present.',lender_name:'Kiran Das',lender_id:'22CE110',lender_contact:'9123456789',avail_days:10,est_value:180},
+    {name:'Portable Laptop Stand',category:'ELECTRONICS',description:'Adjustable aluminium stand, lightweight.',lender_name:'Meera Joshi',lender_id:'21IT501',lender_contact:'meera@college.edu',avail_days:7,est_value:650},
+  ];
+  items.forEach((it,i) => d.resources.push({ id:'R'+p2(p2(i+1)), status:'available', borrow_count:0, added_date:tod(), ...it }));
+  sv(d);
+}
+
+/* ══════════════════════════════════════════════════════
+   GLOBAL HUD  (left & right column live values)
+══════════════════════════════════════════════════════ */
+function updateHUD() {
+  const d = ld();
+  const avail    = d.resources.filter(r=>r.status==='available').length;
+  const borr     = d.resources.filter(r=>r.status==='borrowed').length;
+  const ret      = d.requests.filter(q=>q.status==='returned').length;
+  const active   = d.requests.filter(q=>q.status==='active').length;
+  const totalB   = d.resources.reduce((s,r)=>s+r.borrow_count,0);
+  const lenders  = new Set(d.resources.map(r=>r.lender_id)).size;
+  const borrowers= new Set(d.requests.map(q=>q.borrower_id)).size;
+  const totalVal = d.resources.reduce((s,r)=>s+r.est_value*r.borrow_count,0);
+  const load     = Math.min(1, d.resources.length / 20);
+
+  // Header
+  set('hdr-res', d.resources.length);
+  set('hdr-st', `<span class="dot${borr>0?' hot':''}"></span>${borr>0?'ACTIVE':'ONLINE'}`);
+  set('loadv', Math.round(load*100)+'%');
+  [...document.getElementById('loadbar').children].forEach((b,i) => {
+    const on = i/50 < load;
+    b.style.background = on ? (i>35?'var(--coral)':i>20?'var(--teal)':'var(--ink)') : '';
+  });
+
+  // LEFT — Share Load card
+  set('kpa', d.resources.length);
+  set('thr', active);
+  set('pul', avail);
+  set('sipst', active>0?'REQUESTS ACTIVE':borr>0?'ITEMS OUT':'SYSTEM IDLE');
+
+  // LEFT — Platform card
+  const eff = d.resources.length ? Math.round(totalB/d.resources.length*100) : 100;
+  set('bat', Math.min(100,eff));
+  [...document.getElementById('batt').children].forEach((b,i) => {
+    b.style.background = i/10 < Math.min(100,eff)/100 ? (i<3?'var(--coral)':'var(--aqua)') : '';
+  });
+  set('draw', totalB);
+  set('retc', ret);
+  set('mot', lenders);
+
+  // LEFT — Categories card
+  const wrap = document.getElementById('armrows');
+  const catCounts = CATS.map(c => d.resources.filter(r=>r.category===c).length);
+  const maxC = Math.max(1,...catCounts);
+  wrap.innerHTML = CATS.map((c,i) => `
+    <div class="armrow">
+      <span>${SHORT[i]}</span>
+      <u><i style="width:${(catCounts[i]/maxC*100).toFixed(0)}%"></i></u>
+      <s>${catCounts[i]}</s>
+    </div>`).join('');
+
+  // RIGHT — System health
+  set('dd', d.resources.length);
+  set('dv', avail);
+  set('dp', borr);
+  set('dr', ret);
+  set('hold', lenders);
+  set('spd', borrowers);
+
+  // attitude dial wobble
+  const r = (borrowers-lenders)*2.5, p = (borr/(d.resources.length||1))*15;
+  document.getElementById('hg')?.setAttribute('transform',`rotate(${r.toFixed(1)}) translate(0 ${p.toFixed(1)})`);
+
+  // RIGHT — Subsystems
+  const subs = [
+    ['RESOURCES', d.resources.length+' TOTAL', avail>0?'ACTIVE':'IDLE', avail>0],
+    ['BORROW SYSTEM', active+' ACTIVE LOANS', active>0?'ACTIVE':'IDLE', active>0],
+    ['RETURN SYSTEM', ret+' COMPLETED', ret>0?'ACTIVE':'IDLE', ret>0],
+    ['MATCH ENGINE', 'AUTO-MATCH READY', 'ACTIVE', true],
+    ['DATA STORE', 'LOCALSTORAGE', 'ONLINE', true],
+    ['SDG TRACKER', 'SDG 4 & 12', 'RUNNING', true],
+  ];
+  document.getElementById('subs').innerHTML = subs.map((s,i) => `
+    <div class="sub${s[3]?' on':''}">
+      <span class="n">0${i+1}</span>
+      <span>${s[0]}<i class="si">${s[1]}</i></span>
+      <span class="ctag${s[3]?'':' idle'}">${s[2]}</span>
+    </div>`).join('');
+
+  // LOG bar
+  set('log-count', d.resources.length+' RESOURCES · '+d.requests.length+' REQUESTS');
+  set('tc', p2(active)+':'+p2(borr)+' / '+p2(d.resources.length)+':'+p2(totalB));
+  const pct = d.resources.length ? Math.min(99,totalB/d.resources.length*25) : 0;
+  document.getElementById('fill').style.width = pct+'%';
+  document.getElementById('knob').style.left   = pct+'%';
+
+  // mode
+  set('mm', active>0?'ACTIVE':'STANDBY');
+  set('ms', active>0?active+' ACTIVE BORROW REQUESTS':'ALL SYSTEMS NOMINAL');
+  set('iso', 'SHARED · '+d.resources.length);
+  set('msg', active>0?'BORROW ACTIVE · '+active+' OPEN':'SYSTEM · NOMINAL');
+
+  // chart
+  drawChart(d);
+}
+
+function set(id, v) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (typeof v === 'string' && v.includes('<')) el.innerHTML = v;
+  else if (el.textContent !== String(v)) el.textContent = v;
+}
+
+/* ══════════════════════════════════════════════════════
+   CHART  (share activity sparkline)
+══════════════════════════════════════════════════════ */
+function drawChart(d) {
+  const cv = document.getElementById('chart');
+  const cx = cv.getContext('2d');
+  const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(devicePixelRatio, 2);
+  if (cv.width !== Math.round(w*dpr)) { cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); }
+  cx.setTransform(dpr,0,0,dpr,0,0);
+  cx.clearRect(0,0,w,h);
+
+  // grid lines
+  cx.strokeStyle='#d3e8e7'; cx.lineWidth=1;
+  [.25,.55,.85].forEach(y => { cx.beginPath(); cx.moveTo(0,h*y); cx.lineTo(w,h*y); cx.stroke(); });
+
+  // sparkline from category counts
+  const counts = CATS.map(c => d.resources.filter(r=>r.category===c).length);
+  const mx = Math.max(1,...counts);
+  if (counts.some(v=>v>0)) {
+    cx.strokeStyle='var(--teal)'; cx.lineWidth=1.5; cx.beginPath();
+    counts.forEach((v,i) => {
+      const x = i/(counts.length-1)*(w-8)+4, y = h*(.85 - v/mx*.65);
+      i ? cx.lineTo(x,y) : cx.moveTo(x,y);
+    }); cx.stroke();
+  }
+
+  // active requests line
+  const totalB = d.resources.map(r=>r.borrow_count);
+  const mxB = Math.max(1,...totalB);
+  cx.strokeStyle='var(--coral)'; cx.lineWidth=1.8; cx.beginPath();
+  totalB.forEach((v,i) => {
+    const x = i/(Math.max(totalB.length-1,1))*(w-8)+4, y = h*(.85 - v/mxB*.65);
+    i ? cx.lineTo(x,y) : cx.moveTo(x,y);
+  }); cx.stroke();
+}
+
+/* ══════════════════════════════════════════════════════
+   PLAY BUTTON (cosmetic)
+══════════════════════════════════════════════════════ */
+let playing = true;
+function togglePlay() {
+  playing = !playing;
+  document.getElementById('pi').setAttribute('d', playing?'M2 1h3v10H2zM7 1h3v10H7z':'M3 1l8 5-8 5z');
+}
+
+/* ══════════════════════════════════════════════════════
+   DASHBOARD
+══════════════════════════════════════════════════════ */
+function renderDashboard() {
+  const d = ld();
+  const grid = document.getElementById('dash-recent');
+  const recent = [...d.resources].reverse().slice(0,8);
+  grid.innerHTML = recent.length
+    ? recent.map(r=>resCard(r)).join('')
+    : `<div class="empty" style="grid-column:1/-1"><div class="ico">📦</div><h3 style="font-size:.8rem;letter-spacing:.1em">NO RESOURCES YET</h3><p>BE THE FIRST TO SHARE SOMETHING WITH YOUR CAMPUS</p></div>`;
+  updateHUD();
+}
+
+/* ══════════════════════════════════════════════════════
+   BROWSE
+══════════════════════════════════════════════════════ */
+function renderBrowse() {
+  const q   = (document.getElementById('s-q')?.value||'').toLowerCase();
+  const cat = document.getElementById('s-cat')?.value||'';
+  const st  = document.getElementById('s-st')?.value||'';
+  const d   = ld();
+
+  const list = d.resources.filter(r => {
+    const mq = !q || r.name.toLowerCase().includes(q)||r.description.toLowerCase().includes(q)||r.category.toLowerCase().includes(q)||r.lender_name.toLowerCase().includes(q);
+    const mc = !cat || r.category===cat;
+    const ms = !st  || r.status===st;
+    return mq&&mc&&ms;
+  });
+
+  set('browse-count', `SHOWING ${list.length} OF ${d.resources.length} RESOURCE${d.resources.length!==1?'S':''}`);
+  document.getElementById('browse-grid').innerHTML = list.length
+    ? list.map(r=>resCard(r)).join('')
+    : `<div class="empty" style="grid-column:1/-1"><div class="ico">🔍</div><p>NO RESULTS · TRY A DIFFERENT FILTER</p></div>`;
+}
+
+/* ══════════════════════════════════════════════════════
+   AUTO-MATCH
+══════════════════════════════════════════════════════ */
+function runMatch() {
+  const q = document.getElementById('match-q').value.trim().toLowerCase();
+  const wrap = document.getElementById('match-out');
+  if (!q) { toast('ENTER WHAT YOU ARE LOOKING FOR','warn'); return; }
+  const d = ld();
+  const m = d.resources.filter(r => r.status==='available' &&
+    (r.name.toLowerCase().includes(q)||r.description.toLowerCase().includes(q)||r.category.toLowerCase().includes(q)));
+  wrap.innerHTML = m.length
+    ? `<div style="font-size:.7rem;letter-spacing:.12em;color:var(--mid);margin-bottom:.8rem">${m.length} MATCH${m.length!==1?'ES':''} FOUND FOR "<span style="color:var(--coral)">${esc(q.toUpperCase())}</span>"</div>
+       <div class="rgrid">${m.map(r=>resCard(r)).join('')}</div>`
+    : `<div class="empty"><div class="ico">📡</div><p>NO MATCH FOR "${esc(q.toUpperCase())}" · TRY A BROADER TERM</p></div>`;
+}
+document.getElementById('match-q')?.addEventListener('keydown', e => e.key==='Enter' && runMatch());
+
+/* ══════════════════════════════════════════════════════
+   ADD RESOURCE
+══════════════════════════════════════════════════════ */
+function clearAdd() {
+  ['f-ln','f-lr','f-lc','f-name','f-desc','f-days','f-val'].forEach(id => {
+    const el=document.getElementById(id); if(el) el.value='';
+  });
+}
+
+function submitAdd() {
+  const ln=document.getElementById('f-ln').value.trim();
+  const lr=document.getElementById('f-lr').value.trim().toUpperCase();
+  const lc=document.getElementById('f-lc').value.trim();
+  const nm=document.getElementById('f-name').value.trim();
+  const ct=document.getElementById('f-cat').value;
+  const ds=document.getElementById('f-desc').value.trim();
+  const dy=parseInt(document.getElementById('f-days').value)||0;
+  const vl=parseFloat(document.getElementById('f-val').value)||0;
+  if (!ln||!lr||!lc||!nm||!ct||dy<1) { toast('FILL ALL REQUIRED FIELDS','err'); return; }
+  const d=ld();
+  d.resources.push({ id:rid(d), name:nm, category:ct, description:ds,
+    lender_name:ln, lender_id:lr, lender_contact:lc,
+    avail_days:dy, est_value:vl, status:'available', borrow_count:0, added_date:tod() });
+  sv(d); updateHUD(); clearAdd();
+  toast(`RESOURCE "${nm}" SHARED · ID ${d.resources[d.resources.length-1].id}`);
+  openTab('browse');
+}
+
+/* ══════════════════════════════════════════════════════
+   BORROW
+══════════════════════════════════════════════════════ */
+let borrowId = null;
+function openBorrow(id) {
+  const d=ld(), r=d.resources.find(x=>x.id===id);
+  if (!r||r.status!=='available') { toast('NOT AVAILABLE','err'); return; }
+  borrowId=id;
+  document.getElementById('b-info').innerHTML = `
+    <div style="background:var(--bg2);border:1px solid var(--line);padding:1rem 1.2rem">
+      <div style="font-weight:600;font-size:.82rem;letter-spacing:.06em;margin-bottom:.6rem">${esc(r.name)}</div>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
+        <span class="cat-pill">${esc(r.category)}</span>${statusBadge(r.status)}
+      </div>
+      <div class="meta-line" style="margin-top:.7rem">LENDER: <strong>${esc(r.lender_name)}</strong> · CONTACT: <strong>${esc(r.lender_contact)}</strong></div>
+    </div>`;
+  document.getElementById('b-hint').textContent = `MAX ${r.avail_days} DAY${r.avail_days!==1?'S':''}`;
+  document.getElementById('b-days').max = r.avail_days;
+  ['b-name','b-roll','b-contact','b-purpose','b-days'].forEach(i=>document.getElementById(i).value='');
+  openModal('m-borrow');
+}
+
+function submitBorrow() {
+  const bn=document.getElementById('b-name').value.trim();
+  const br=document.getElementById('b-roll').value.trim().toUpperCase();
+  const bc=document.getElementById('b-contact').value.trim();
+  const bp=document.getElementById('b-purpose').value.trim();
+  const bd=parseInt(document.getElementById('b-days').value)||0;
+  if (!bn||!br||!bc||!bp||bd<1) { toast('FILL ALL REQUIRED FIELDS','err'); return; }
+  const d=ld(), ri=d.resources.findIndex(x=>x.id===borrowId);
+  if (ri<0) { toast('RESOURCE NOT FOUND','err'); return; }
+  const r=d.resources[ri];
+  if (r.status!=='available') { toast('NO LONGER AVAILABLE','err'); return; }
+  if (br===r.lender_id) { toast('CANNOT BORROW YOUR OWN ITEM','err'); return; }
+  const days=Math.min(bd,r.avail_days);
+  const req={ req_id:qid(d), resource_id:r.id, resource_name:r.name,
+    borrower_name:bn, borrower_id:br, borrower_contact:bc, purpose:bp,
+    requested_days:days, request_date:tod(), return_date:addD(days), status:'active' };
+  d.resources[ri].status='borrowed'; d.resources[ri].borrow_count++;
+  d.requests.push(req); sv(d); updateHUD();
+  closeModal('m-borrow');
+  toast(`BORROWED · REQ ${req.req_id} · RETURN BY ${req.return_date}`);
+  renderBrowse();
+}
+
+/* ══════════════════════════════════════════════════════
+   RETURN
+══════════════════════════════════════════════════════ */
+let returnId = null;
+function openReturn(reqId) {
+  const d=ld(), rq=d.requests.find(x=>x.req_id===reqId);
+  if (!rq||rq.status!=='active') { toast('REQUEST NOT ACTIVE','warn'); return; }
+  const r=d.resources.find(x=>x.id===rq.resource_id);
+  returnId=reqId;
+  document.getElementById('ret-info').innerHTML = `
+    <div style="background:var(--bg2);border:1px solid var(--line);padding:1rem 1.2rem">
+      <div style="font-weight:600;font-size:.82rem;letter-spacing:.06em;margin-bottom:.6rem">${esc(rq.resource_name)}</div>
+      <div class="meta-line">BORROWER: <strong>${esc(rq.borrower_name)}</strong> (${esc(rq.borrower_id)})</div>
+      <div class="meta-line">LENDER: <strong>${r?esc(r.lender_name):'?'}</strong> · ${r?esc(r.lender_contact):'?'}</div>
+      <div class="meta-line" style="color:var(--coral)">RETURN DUE: <strong>${esc(rq.return_date)}</strong></div>
+    </div>`;
+  openModal('m-return');
+}
+
+function submitReturn() {
+  const d=ld();
+  const qi=d.requests.findIndex(x=>x.req_id===returnId);
+  if (qi<0) { toast('NOT FOUND','err'); return; }
+  const rq=d.requests[qi];
+  const ri=d.resources.findIndex(x=>x.id===rq.resource_id);
+  d.requests[qi].status='returned'; d.requests[qi].return_date=tod();
+  if (ri>=0) d.resources[ri].status='available';
+  sv(d); updateHUD(); closeModal('m-return');
+  toast(`"${rq.resource_name}" RETURNED SUCCESSFULLY`,'ok');
+  renderReqs();
+}
+
+/* ══════════════════════════════════════════════════════
+   DETAIL
+══════════════════════════════════════════════════════ */
+function showDetail(id) {
+  const d=ld(), r=d.resources.find(x=>x.id===id); if(!r) return;
+  set('detail-title', r.name+' · '+r.id);
+  document.getElementById('detail-body').innerHTML = `
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem">
+      <span class="cat-pill">${esc(r.category)}</span>${statusBadge(r.status)}<span class="id-tag">${r.id}</span>
+    </div>
+    ${r.description?`<div class="meta-line" style="margin-bottom:.8rem;line-height:1.65">${esc(r.description)}</div>`:''}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
+      ${dbox('LENDER',r.lender_name)} ${dbox('ROLL NO.',r.lender_id)}
+      ${dbox('CONTACT',r.lender_contact,true)} ${dbox('CATEGORY',r.category,true)}
+      ${dbox('AVAILABLE',r.avail_days+' DAYS')} ${dbox('EST. VALUE',r.est_value>0?'₹'+r.est_value:'—')}
+      ${dbox('LISTED ON',r.added_date)} ${dbox('TIMES LENT',r.borrow_count+'×')}
+    </div>`;
+  document.getElementById('detail-foot').innerHTML = `
+    <button class="btn" onclick="closeModal('m-detail')">CLOSE</button>
+    ${r.status==='available'?`<button class="btn primary" onclick="closeModal('m-detail');openBorrow('${r.id}')">BORROW THIS</button>`:''}`;
+  openModal('m-detail');
+}
+function dbox(l,v,full=false) {
+  return `<div style="background:var(--bg2);border:1px solid var(--line);padding:.7rem .9rem;${full?'grid-column:1/-1':''}">
+    <div style="font-size:.58rem;letter-spacing:.14em;color:var(--mid);margin-bottom:.3rem">${l}</div>
+    <div style="font-size:.78rem;font-weight:600;letter-spacing:.04em">${esc(v)}</div>
+  </div>`;
+}
+
+/* ══════════════════════════════════════════════════════
+   REQUESTS
+══════════════════════════════════════════════════════ */
+function renderReqs() {
+  const st = document.getElementById('rq-st')?.value||'';
+  const q  = (document.getElementById('rq-q')?.value||'').toLowerCase();
+  const d  = ld();
+  const list = d.requests.filter(rq => {
+    const ms = !st||rq.status===st;
+    const mq = !q||rq.resource_name.toLowerCase().includes(q)||rq.borrower_name.toLowerCase().includes(q)||rq.borrower_id.toLowerCase().includes(q)||rq.req_id.toLowerCase().includes(q);
+    return ms&&mq;
+  });
+  const tb=document.getElementById('req-tb'), em=document.getElementById('req-empty');
+  if (!list.length) { tb.innerHTML=''; em.style.display='block'; return; }
+  em.style.display='none';
+  tb.innerHTML = list.map(rq=>`
+    <tr>
+      <td class="td-id">${rq.req_id}</td>
+      <td style="font-weight:600;font-size:.76rem">${esc(rq.resource_name)}</td>
+      <td>${esc(rq.borrower_name)}</td>
+      <td class="td-id">${esc(rq.borrower_id)}</td>
+      <td style="font-size:.64rem;color:var(--mid)">${rq.request_date}</td>
+      <td style="font-size:.64rem;font-weight:${rq.status==='active'?'600':'400'};color:${rq.status==='active'?'var(--coral)':'var(--mid)'}">${rq.return_date}</td>
+      <td>${reqBadge(rq.status)}</td>
+      <td>${rq.status==='active'?`<button class="btn teal sm" onclick="openReturn('${rq.req_id}')">RETURN</button>`:''}</td>
+    </tr>`).join('');
+}
+
+/* ══════════════════════════════════════════════════════
+   MY ACCOUNT
+══════════════════════════════════════════════════════ */
+function renderMine() {
+  const roll = document.getElementById('mine-roll').value.trim().toUpperCase();
+  const mode = document.getElementById('mine-mode').value;
+  if (!roll) { toast('ENTER YOUR ROLL NUMBER','warn'); return; }
+  const d=ld(), wrap=document.getElementById('mine-out');
+  if (mode==='lent') {
+    const mine=d.resources.filter(r=>r.lender_id.toUpperCase()===roll);
+    if (!mine.length) { wrap.innerHTML=`<div class="empty"><div class="ico">📤</div><p>NO ITEMS LISTED UNDER ${esc(roll)}</p></div>`; return; }
+    wrap.innerHTML = `<div class="rgrid">${mine.map(r => {
+      let extra='';
+      if (r.status==='borrowed') {
+        const rq=d.requests.find(q=>q.resource_id===r.id&&q.status==='active');
+        if(rq) extra=`<div style="background:rgba(255,90,60,.08);border:1px solid rgba(255,90,60,.2);padding:.6rem .9rem;font-size:.68rem;letter-spacing:.06em;margin-top:0">WITH: <strong>${esc(rq.borrower_name)}</strong> (${esc(rq.borrower_id)}) · RETURN BY <strong style="color:var(--coral)">${rq.return_date}</strong></div>`;
+      }
+      return resCard(r,false).replace('</div>\n  </div>', extra+'</div>\n  </div>');
+    }).join('')}</div>`;
+  } else {
+    const mine=d.requests.filter(q=>q.borrower_id.toUpperCase()===roll);
+    if (!mine.length) { wrap.innerHTML=`<div class="empty"><div class="ico">📥</div><p>NO BORROW RECORDS FOR ${esc(roll)}</p></div>`; return; }
+    wrap.innerHTML=`<div class="twrap"><table>
+      <thead><tr><th>REQ ID</th><th>ITEM</th><th>PURPOSE</th><th>BORROWED</th><th>RETURN BY</th><th>STATUS</th><th></th></tr></thead>
+      <tbody>${mine.map(rq=>`<tr>
+        <td class="td-id">${rq.req_id}</td>
+        <td style="font-weight:600;font-size:.74rem">${esc(rq.resource_name)}</td>
+        <td style="font-size:.68rem;color:var(--mid)">${esc(rq.purpose)}</td>
+        <td style="font-size:.64rem;color:var(--mid)">${rq.request_date}</td>
+        <td style="font-size:.64rem;font-weight:${rq.status==='active'?'600':'400'};color:${rq.status==='active'?'var(--coral)':'var(--mid)'}">${rq.return_date}</td>
+        <td>${reqBadge(rq.status)}</td>
+        <td>${rq.status==='active'?`<button class="btn teal sm" onclick="openReturn('${rq.req_id}')">RETURN</button>`:''}</td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+  }
+}
+
+/* ══════════════════════════════════════════════════════
+   STATISTICS
+══════════════════════════════════════════════════════ */
+function renderStats() {
+  const d=ld();
+  const avail    = d.resources.filter(r=>r.status==='available').length;
+  const borr     = d.resources.filter(r=>r.status==='borrowed').length;
+  const ret      = d.requests.filter(q=>q.status==='returned').length;
+  const totalB   = d.resources.reduce((s,r)=>s+r.borrow_count,0);
+  const totalVal = d.resources.reduce((s,r)=>s+r.est_value*r.borrow_count,0);
+  const lenders  = new Set(d.resources.map(r=>r.lender_id)).size;
+  const borrowers= new Set(d.requests.map(q=>q.borrower_id)).size;
+  const co2      = (totalB*0.42).toFixed(1);
+
+  document.getElementById('stat-nums').innerHTML = `
+    ${snum(d.resources.length,'TOTAL RESOURCES','ink')}
+    ${snum(avail,'AVAILABLE NOW','teal')}
+    ${snum(borr,'CURRENTLY BORROWED','coral')}
+    ${snum(totalB,'TOTAL BORROWS','aqua')}
+    ${snum(lenders,'UNIQUE LENDERS','teal')}
+    ${snum(borrowers,'STUDENTS HELPED','coral')}`;
+
+  document.getElementById('sdg-row').innerHTML = `
+    <div class="sdgcard c4">
+      <div class="label">SDG 4 · QUALITY EDUCATION</div>
+      <p>Students helped through the sharing network, gaining access to learning materials.</p>
+      <div class="num">${borrowers}</div>
+      <div style="font-size:.62rem;letter-spacing:.1em;color:var(--mid)">${ret} RETURNS · ${totalB} TOTAL BORROWS</div>
+    </div>
+    <div class="sdgcard c12">
+      <div class="label">SDG 12 · RESPONSIBLE CONSUMPTION</div>
+      <p>Each borrow prevents one purchase. Estimated money saved and CO₂ avoided.</p>
+      <div class="num">${totalB}</div>
+      <div style="font-size:.62rem;letter-spacing:.1em;color:var(--mid)">₹${totalVal.toFixed(0)} SAVED · ~${co2} KG CO₂ AVOIDED</div>
+    </div>`;
+
+  const catCounts = CATS.map(c=>({n:c,c:d.resources.filter(r=>r.category===c).length})).filter(x=>x.c>0).sort((a,b)=>b.c-a.c);
+  const mx = catCounts[0]?.c||1;
+  document.getElementById('cat-block').innerHTML = `
+    <h4>RESOURCES BY CATEGORY</h4>
+    ${catCounts.length ? catCounts.map(x=>`
+      <div class="catrow">
+        <span class="cn">${x.n}</span>
+        <div class="cbar-w"><div class="cbar" style="width:${(x.c/mx*100).toFixed(0)}%"></div></div>
+        <span class="cc">${x.c}</span>
+      </div>`).join('') : '<p style="font-size:.7rem;color:var(--faint);letter-spacing:.08em">NO RESOURCES YET</p>'}`;
+}
+function snum(n,l,cl) { return `<div class="snum ${cl}"><div class="n">${n}</div><div class="l">${l}</div></div>`; }
+
+/* ══════════════════════════════════════════════════════
+   ABOUT
+══════════════════════════════════════════════════════ */
+function renderAbout() {
+  const d=ld();
+  const borrowers=new Set(d.requests.map(q=>q.borrower_id)).size;
+  const totalB=d.resources.reduce((s,r)=>s+r.borrow_count,0);
+  set('ab-s4', borrowers);
+  set('ab-s12', totalB);
+  document.getElementById('ab-cats').innerHTML = CATS.map(c=>`<span class="cat-pill">${c}</span>`).join('');
+}
+
+/* ══════════════════════════════════════════════════════
+   NAV BUTTONS  (right column)
+══════════════════════════════════════════════════════ */
+function buildNav() {
+  const wrap = document.getElementById('nav-btns');
+  [['DASHBOARD','dashboard'],['BROWSE','browse'],['AUTO-MATCH','match'],
+   ['SHARE ITEM','add'],['REQUESTS','requests'],['MY ACCOUNT','mine'],
+   ['STATISTICS','stats'],['ABOUT','about']].forEach(([label,pane]) => {
+    const b=document.createElement('button'); b.className='btns-b'; b.textContent=label;
+    b.onclick=()=>openTab(pane); wrap.appendChild(b);
+  });
+  // style the btns-b class dynamically
+  const style=document.createElement('style');
+  style.textContent=`.btns-b{font:500 .7rem 'JetBrains Mono',monospace;letter-spacing:.1em;color:var(--ink);background:rgba(255,255,255,.75);border:1px solid var(--line);padding:.4rem .7rem;cursor:pointer;transition:all .15s}.btns-b:hover{border-color:var(--coral);color:var(--coral)}`;
+  document.head.appendChild(style);
+}
+
+/* ══════════════════════════════════════════════════════
+   CLEAR DATA
+══════════════════════════════════════════════════════ */
+function clearAllData() {
+  if (!confirm('RESET ALL DATA? This cannot be undone.')) return;
+  localStorage.removeItem('crs_r'); localStorage.removeItem('crs_q');
+  seed(); updateHUD(); renderDashboard();
+  toast('DATA RESET · SEED DATA LOADED');
+}
+
+/* ══════════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════════ */
+// loadbar cells
+for(let i=0;i<50;i++) document.getElementById('loadbar').appendChild(document.createElement('i'));
+for(let i=0;i<10;i++) document.getElementById('batt').appendChild(document.createElement('i'));
+
+// rail ticks
+[.132,.228,.3,.396,.508,.612,.724].forEach(p => {
+  const e=document.createElement('em'); e.style.left=(p*100)+'%'; document.getElementById('rail').appendChild(e);
+});
+
+populateSelects();
+buildNav();
+seed();
+renderDashboard();
+renderAbout();
+</script>
+</body>
+</html>
